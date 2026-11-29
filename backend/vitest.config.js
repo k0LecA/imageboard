@@ -6,6 +6,10 @@ export default defineConfig({
   test: {
     environment: "node",
     fileParallelism: false,
+    coverage: {
+      provider: "v8",
+      reporter: ["text", "html", "json"],
+    },
 
     projects: [
       {

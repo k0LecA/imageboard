@@ -4,7 +4,7 @@
   "description": "",
   "main": "index.js",
   "scripts": {
-    "test": "vitest",
+    "test": "vitest --coverage.enabled",
     "dev": "node --watch server.js"
   },
   "keywords": [],
@@ -24,6 +24,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "@vitest/coverage-v8": "5.0.3",
     "dependency-cruiser": "^18.7.2",
     "eslint": "^10.14.0",
     "eslint-plugin-sonarjs": "^4.2.2",
