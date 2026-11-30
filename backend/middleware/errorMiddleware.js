@@ -1,37 +1,27 @@
 import multer from "multer";
 
-const errorHandler = (error, req, res, next) => {
-  let status = Number.isInteger(error.statusCode)
-    ? error.statusCode
-    : 500;
-
+const resolveStatus = (error) => {
   if (error instanceof multer.MulterError) {
-    switch (error.code) {
-      case "LIMIT_FILE_SIZE":
-        status = 413;
-        break;
-
-      case "LIMIT_FILE_COUNT":
-      case "LIMIT_UNEXPECTED_FILE":
-        status = 400;
-        break;
-
-      default:
-        status = 400;
-    }
+    return error.code === "LIMIT_FILE_SIZE" ? 413 : 400;
   }
 
-  if (status >= 500) {
+  return Number.isInteger(error.statusCode)
+    ? error.statusCode
+    : 500;
+};
+
+const errorHandler = (error, req, res, _next) => {
+  const status = resolveStatus(error);
+  const isServerError = status >= 500;
+
+  if (isServerError) {
     console.error(error);
   }
 
-  const message =
-    status >= 500
-      ? "Internal server error"
-      : error.message;
-
   return res.status(status).json({
-    error: message
+    error: isServerError
+      ? "Internal server error"
+      : error.message
   });
 };
 
