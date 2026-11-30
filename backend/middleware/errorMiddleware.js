@@ -10,7 +10,7 @@ const resolveStatus = (error) => {
     : 500;
 };
 
-const errorHandler = (error, req, res, next) => {
+const errorHandler = (error, req, res, _next) => {
   const status = resolveStatus(error);
   const isServerError = status >= 500;
 

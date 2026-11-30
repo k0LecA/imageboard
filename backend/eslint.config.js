@@ -13,7 +13,11 @@ export default defineConfig([
     },
     rules: {
       "complexity": ["warn", 0],
-      "sonarjs/cognitive-complexity": ["warn", 0]
+      "sonarjs/cognitive-complexity": ["warn", 0],
+      "no-unused-vars": ["error", {
+        argsIgnorePattern: "^_",
+        varsIgnorePattern: "^_"
+      }]
     }
   },
 ]);
