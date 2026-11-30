@@ -45,6 +45,9 @@ const createSession = async (moderatorId) => {
   return `${session.id}.${secret}`;
 };
 
+const SESSION_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SESSION_SECRET_PATTERN = /^[0-9a-f]{64}$/i;
+
 const parseSessionToken = (token) => {
   if (typeof token !== 'string') return null;
   const separator = token.indexOf('.');
@@ -52,10 +55,26 @@ const parseSessionToken = (token) => {
   const sessionId = token.slice(0, separator);
   const secret = token.slice(separator + 1);
   if (
-    !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sessionId) ||
-    !/^[0-9a-f]{64}$/i.test(secret)
+    !SESSION_ID_PATTERN.test(sessionId) ||
+    !SESSION_SECRET_PATTERN.test(secret)
   ) return null;
   return { sessionId, secret };
+};
+
+const isSessionActive = (session) => {
+  const expiresAt = new Date(session.expires_at).getTime();
+  return Number.isFinite(expiresAt) && expiresAt > Date.now();
+};
+
+const getStoredTokenHash = (session) => {
+  const { token_hash: tokenHash } = session;
+  return Buffer.isBuffer(tokenHash) ? tokenHash.toString('utf8') : tokenHash;
+};
+
+const isSessionSecretValid = async (session, secret) => {
+  const tokenHash = getStoredTokenHash(session);
+  if (typeof tokenHash !== 'string') return false;
+  return bcrypt.compare(secret, tokenHash);
 };
 
 const validateSession = async ({ token }) => {
@@ -63,35 +82,10 @@ const validateSession = async ({ token }) => {
   if (!parsed) return null;
 
   const session = await SessionModel.getSessionById(parsed.sessionId);
+  if (!session || !isSessionActive(session)) return null;
 
-  if (!session) {
-    return null;
-  }
-
-  const expiresAt = new Date(session.expires_at);
-
-  if (
-    !Number.isFinite(expiresAt.getTime()) ||
-    expiresAt.getTime() <= Date.now()
-  ) {
-    return null;
-  }
-
-  const tokenHash = Buffer.isBuffer(session.token_hash)
-    ? session.token_hash.toString('utf8')
-    : session.token_hash;
-
-  if (typeof tokenHash !== 'string') {
-    return null;
-  }
-
-  const isMatch = await bcrypt.compare(parsed.secret, tokenHash);
-
-  if (!isMatch) {
-    return null;
-  }
-
-  return session;
+  const isMatch = await isSessionSecretValid(session, parsed.secret);
+  return isMatch ? session : null;
 };
 
 const deleteSession = async ({ token }) => {
