@@ -1,34 +1,41 @@
+import { z } from "zod";
+
+const boardSchema = z.object({
+  slug: z.string("Invalid slug")
+    .min(2, "Invalid slug")
+    .max(10, "Invalid slug"),
+
+  name: z.string("Invalid name")
+    .min(1, "Invalid name")
+    .min(2, "Name is too short")
+    .max(100, "Name is too long"),
+
+  description: z.string("Invalid description")
+    .min(1, "Invalid description")
+    .max(255, "Invalid description"),
+
+  bump_limit: z.number("Invalid bump_limit")
+    .refine(Number.isInteger, "Invalid bump_limit")
+    .nonnegative("Invalid bump_limit")
+    .optional(),
+
+  max_threads: z.number("Invalid max_threads")
+    .refine(Number.isInteger, "Invalid max_threads")
+    .nonnegative("Invalid max_threads")
+    .optional(),
+
+  theme: z.string("Invalid theme")
+    .min(2, "Invalid theme")
+    .max(100, "Invalid theme"),
+});
+
 const validateBoard = (req, res, next) => {
-  const { slug,name,description,bump_limit,max_threads,theme } = req.body;
+  const result = boardSchema.safeParse(req.body);
 
-  if (!slug || typeof slug !== 'string' || slug.length < 2 || slug.length > 10) {
-    return res.status(400).json({ error: 'Invalid slug' });
-  }
-
-  if (!name || typeof name !== 'string') {
-    return res.status(400).json({ error: 'Invalid name' });
-  }
-  if (name.length < 2) {
-    return res.status(400).json({ error: 'Name is too short' });
-  }  
-  if (name.length>100){
-    return res.status(400).json({ error: 'Name is too long' });
-  }
-
-  if (!description || typeof description !== 'string' || description.length > 255) {
-    return res.status(400).json({ error: 'Invalid description' });
-  }
-
-  if (bump_limit !== undefined && (!Number.isInteger(bump_limit) || bump_limit < 0)) {
-    return res.status(400).json({ error: 'Invalid bump_limit' });
-  }
-
-  if (max_threads !== undefined && (!Number.isInteger(max_threads) || max_threads < 0)) {
-    return res.status(400).json({ error: 'Invalid max_threads' });
-  }
-
-  if (!theme || typeof theme !== 'string' || theme.length < 2 || theme.length > 100) {
-    return res.status(400).json({ error: 'Invalid theme' });
+  if (!result.success) {
+    return res.status(400).json({
+      error: result.error.issues[0].message,
+    });
   }
 
   next();
