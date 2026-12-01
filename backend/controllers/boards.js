@@ -34,9 +34,7 @@ const createBoard = async (req, res, next) => {
       name,
       description,
       bumpLimit,
-      maxThreads,
-      bumpLimit,
-      maxThreads,
+      maxThreads
     });
     if (!board) {
       return next(createHttpError(400, "Could not create board"));
